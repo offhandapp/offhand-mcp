@@ -1,0 +1,7 @@
+# Secrets for `npm run dev`. Copy to .dev.vars and change both.
+# The password you sign in with to let an agent connect: at least 16
+# characters, and not this example.
+OWNER_PASSWORD=change-me-to-a-long-password
+# 32 random bytes, base64: `openssl rand -base64 32`. Seals the webhook keys
+# agents are woken with; without it no webhook is kept.
+RECEIVER_KEY=

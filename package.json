@@ -1,0 +1,25 @@
+{
+  "name": "offhand-selfhost",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A to-do list your agents share, self-hosted: one MCP address, hand-offs between agents, and webhooks that wake them",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy",
+    "typecheck": "wrangler types --include-env=false >/dev/null && tsc --noEmit",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "1.1.0",
+    "@modelcontextprotocol/server": "2.1.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.1.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.0",
+    "wrangler": "^4.142.0"
+  }
+}
