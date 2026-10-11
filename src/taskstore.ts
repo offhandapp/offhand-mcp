@@ -2126,18 +2126,18 @@ export class TaskStore extends DurableObject<Env> {
     // becomes live is counted: a new one, and a lapsed one renewed. A live
     // one renewing takes no new place. Counting new rows alone let a client
     // keep 20 live, renew lapsed ones and pass the cap (ChatGPT's review,
-    // round 3, 2026-10-11). Asked again just before the write, since the
-    // callback's challenge is awaited in between and another request may
-    // have taken the last place.
-    const live = !!existing && existing.refresh_before > now;
-    const full = () => {
-      const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM event_subscriptions WHERE refresh_before > ?', now).one().n;
-      return count >= MAX_EVENT_SUBSCRIPTIONS ? { refusal: `This account already has ${count} subscriptions; unsubscribe one first.` } : undefined;
+    // round 3, 2026-10-11). The other subscriptions are counted, not this
+    // one, so a live renewal at the cap goes through.
+    const full = (at: number) => {
+      const others = this.sql
+        .exec<{ n: number }>('SELECT COUNT(*) AS n FROM event_subscriptions WHERE refresh_before > ? AND id != ?', at, id)
+        .one().n;
+      return others >= MAX_EVENT_SUBSCRIPTIONS
+        ? { refusal: `This account already has ${others} subscriptions; unsubscribe one first.` }
+        : undefined;
     };
-    if (!live) {
-      const refused = full();
-      if (refused) return refused;
-    }
+    const early = full(now);
+    if (early) return early;
     if (!existing || !sameSecret) {
       const verified = await verifyCallback(checked.url, id, args.secret, WAKE_TIMEOUT_MS);
       if (!verified.ok) {
@@ -2146,10 +2146,13 @@ export class TaskStore extends DurableObject<Env> {
     }
     const sealed = await seal(this.env, id, args.secret);
     if (!sealed) return { refusal: 'This server cannot keep a subscription’s secret yet (RECEIVER_KEY is not set).' };
-    if (!live) {
-      const refused = full();
-      if (refused) return refused;
-    }
+    // **And again just before the write, for every write, at the time it
+    // is written.** The callback's challenge is awaited above, and other
+    // requests run meanwhile: a slot can be taken, and this row — live when
+    // the call began — can lapse and come back as a 21st (ChatGPT's review,
+    // round 4). Nothing is awaited between this count and the write.
+    const late = full(Math.max(now, Date.now()));
+    if (late) return late;
     const refreshBefore = grantedUntil(args.ttlMs, now);
     if (existing) {
       this.sql.exec(
