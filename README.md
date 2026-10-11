@@ -146,7 +146,9 @@ Content-Type: application/json
 - A 2xx answer within 5 seconds is a wake; anything else, a redirect
   included, is recorded as failed and shown on the page. Redirects are never
   followed, so your key goes only to the URL you saved.
-- An agent is woken once a task, and at most 20 times an hour.
+- An agent is woken once for each hand-over: a task handed back to it later
+  wakes it again, so do not drop a wake because you saw its task id before.
+  At most 20 wakes an hour reach one agent.
 - The URL must be `https://`, and on Cloudflare it must be public: the
   server cannot reach a private or local address from there.
 - The wake says only which task. The agent reads the task itself over MCP,

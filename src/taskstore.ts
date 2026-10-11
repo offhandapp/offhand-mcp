@@ -2091,9 +2091,22 @@ export class TaskStore extends DurableObject<Env> {
     const checked = checkCallback(args.url, this.env);
     if ('refusal' in checked) return { refusal: checked.refusal };
     const name = agentName(args.agent);
+    // **Lapsed rows give their place back first**: one lapsed a week is
+    // deleted, and lapsed rows are kept to a few times the cap, oldest gone
+    // first. A lapse younger than that is kept, for `wake` to say when it
+    // ended. Done before the lookup, so a row about to be renewed is either
+    // still here or gone, never removed between reading and writing it.
+    this.sql.exec('DELETE FROM event_subscriptions WHERE refresh_before <= ?', now - SUBSCRIPTION_KEPT_MS);
+    this.sql.exec(
+      `DELETE FROM event_subscriptions WHERE id IN (
+         SELECT id FROM event_subscriptions WHERE refresh_before <= ? ORDER BY refresh_before DESC LIMIT -1 OFFSET ?
+       )`,
+      now,
+      MAX_EVENT_SUBSCRIPTIONS * 4,
+    );
     const existing = this.sql
-      .exec<{ id: string; sealed: string; grant_id: string | null }>(
-        'SELECT id, sealed, grant_id FROM event_subscriptions WHERE name = ? AND agent = ? AND url = ?',
+      .exec<{ id: string; sealed: string; grant_id: string | null; refresh_before: number }>(
+        'SELECT id, sealed, grant_id, refresh_before FROM event_subscriptions WHERE name = ? AND agent = ? AND url = ?',
         args.name,
         name,
         checked.url,
@@ -2109,22 +2122,21 @@ export class TaskStore extends DurableObject<Env> {
     }
     const id = existing?.id ?? newSubscriptionID();
     const sameSecret = existing ? (await unseal(this.env, id, existing.sealed)) === args.secret : false;
-    if (!existing) {
-      // **Only live subscriptions count against the cap**, and one lapsed a
-      // week gives its row back: a client that moves its callback and never
-      // unsubscribes would otherwise fill the account for good. A lapse
-      // younger than that is kept, for `wake` to say when it ended.
-      this.sql.exec('DELETE FROM event_subscriptions WHERE refresh_before <= ?', now - SUBSCRIPTION_KEPT_MS);
+    // **Only live subscriptions count against the cap**, and every one that
+    // becomes live is counted: a new one, and a lapsed one renewed. A live
+    // one renewing takes no new place. Counting new rows alone let a client
+    // keep 20 live, renew lapsed ones and pass the cap (ChatGPT's review,
+    // round 3, 2026-10-11). Asked again just before the write, since the
+    // callback's challenge is awaited in between and another request may
+    // have taken the last place.
+    const live = !!existing && existing.refresh_before > now;
+    const full = () => {
       const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM event_subscriptions WHERE refresh_before > ?', now).one().n;
-      if (count >= MAX_EVENT_SUBSCRIPTIONS) return { refusal: `This account already has ${count} subscriptions; unsubscribe one first.` };
-      // And lapsed rows are kept to a few times the cap, oldest gone first.
-      this.sql.exec(
-        `DELETE FROM event_subscriptions WHERE id IN (
-           SELECT id FROM event_subscriptions WHERE refresh_before <= ? ORDER BY refresh_before DESC LIMIT -1 OFFSET ?
-         )`,
-        now,
-        MAX_EVENT_SUBSCRIPTIONS * 4,
-      );
+      return count >= MAX_EVENT_SUBSCRIPTIONS ? { refusal: `This account already has ${count} subscriptions; unsubscribe one first.` } : undefined;
+    };
+    if (!live) {
+      const refused = full();
+      if (refused) return refused;
     }
     if (!existing || !sameSecret) {
       const verified = await verifyCallback(checked.url, id, args.secret, WAKE_TIMEOUT_MS);
@@ -2134,6 +2146,10 @@ export class TaskStore extends DurableObject<Env> {
     }
     const sealed = await seal(this.env, id, args.secret);
     if (!sealed) return { refusal: 'This server cannot keep a subscription’s secret yet (RECEIVER_KEY is not set).' };
+    if (!live) {
+      const refused = full();
+      if (refused) return refused;
+    }
     const refreshBefore = grantedUntil(args.ttlMs, now);
     if (existing) {
       this.sql.exec(
