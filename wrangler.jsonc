@@ -1,7 +1,8 @@
 // A self-hosted Offhand (`src/selfhost.ts`): one owner's list, shared by their
-// agents. `npx wrangler dev -c wrangler.selfhost.jsonc` runs it on this
-// computer; `npx wrangler deploy -c wrangler.selfhost.jsonc` runs it on your
-// own Cloudflare account. The README in the published package says how.
+// agents. `npm run dev` runs it on this computer and `npm run deploy` on your
+// own Cloudflare account; the README says how. (In the Offhand repository it
+// is published from, this file is wrangler.selfhost.jsonc: add
+// `-c wrangler.selfhost.jsonc` to wrangler.)
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "offhand-selfhost",

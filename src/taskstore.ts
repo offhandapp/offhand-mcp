@@ -6,7 +6,8 @@
 // with what only offhandapp.com has — accounts and sign-in, the apps' sync,
 // Pro and transcription — and a self-hosted server (selfhost.ts) runs this
 // class alone. Nothing here may import from the account half: the boundary
-// is checked by `scripts/selfhost-check.mjs`. `Documentation/TRADEOFFS.md`,
+// is checked in the Offhand repository by `scripts/selfhost-check.mjs`.
+// `Documentation/TRADEOFFS.md`,
 // "Offhand Cloud's list half is open source, and its account half is not".
 // One account's data: a Durable Object per person, with its own SQLite.
 //
@@ -263,6 +264,8 @@ export const AGENT_MARK_MS = 60 * 60 * 1000;
 export const NAME_HELD_MS = 10 * 60 * 1000;
 /** How long a grant the consent page just made is read by its id, whether or not it is listed yet — `recentGrants`. */
 export const GRANT_RECENT_MS = 10 * 60 * 1000;
+/** How long a lapsed MCP Events subscription is kept, for `wake` to say when it ended — `subscribeEvent`. */
+export const SUBSCRIPTION_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** A grant the consent page made, by its id: `TaskStore.recentGrants`. */
 export interface RecentGrant {
@@ -1960,7 +1963,7 @@ export class TaskStore extends DurableObject<Env> {
           const token = await unseal(this.env, name, receiver.sealed);
           if (!token) return { error: 'key', reason: 'its receiver’s key could not be opened; the human sets it again' };
           const request = wakeRequest(receiver.kind as ReceiverKind, receiver.url, token, shortID(taskUUID), name);
-          return { response: await fetch(request, { signal: AbortSignal.timeout(WAKE_TIMEOUT_MS) }) };
+          return { response: await fetch(request, { signal: AbortSignal.timeout(WAKE_TIMEOUT_MS), redirect: 'manual' }) };
         }),
       );
     }
@@ -2089,13 +2092,39 @@ export class TaskStore extends DurableObject<Env> {
     if ('refusal' in checked) return { refusal: checked.refusal };
     const name = agentName(args.agent);
     const existing = this.sql
-      .exec<{ id: string; sealed: string }>('SELECT id, sealed FROM event_subscriptions WHERE name = ? AND agent = ? AND url = ?', args.name, name, checked.url)
+      .exec<{ id: string; sealed: string; grant_id: string | null }>(
+        'SELECT id, sealed, grant_id FROM event_subscriptions WHERE name = ? AND agent = ? AND url = ?',
+        args.name,
+        name,
+        checked.url,
+      )
       .toArray()[0];
+    // **A subscription is its grant's.** Another connection naming the same
+    // event, agent and callback renews nothing and takes nothing over: it
+    // would otherwise become the subscription's owner, and the one that made
+    // it could no longer end it. A row from before grants were kept has no
+    // owner and is taken by the first that renews it.
+    if (existing?.grant_id && existing.grant_id !== args.grantID) {
+      return { refusal: 'Another connection already holds this subscription; it can renew or end it.' };
+    }
     const id = existing?.id ?? newSubscriptionID();
     const sameSecret = existing ? (await unseal(this.env, id, existing.sealed)) === args.secret : false;
     if (!existing) {
-      const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM event_subscriptions').one().n;
+      // **Only live subscriptions count against the cap**, and one lapsed a
+      // week gives its row back: a client that moves its callback and never
+      // unsubscribes would otherwise fill the account for good. A lapse
+      // younger than that is kept, for `wake` to say when it ended.
+      this.sql.exec('DELETE FROM event_subscriptions WHERE refresh_before <= ?', now - SUBSCRIPTION_KEPT_MS);
+      const count = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM event_subscriptions WHERE refresh_before > ?', now).one().n;
       if (count >= MAX_EVENT_SUBSCRIPTIONS) return { refusal: `This account already has ${count} subscriptions; unsubscribe one first.` };
+      // And lapsed rows are kept to a few times the cap, oldest gone first.
+      this.sql.exec(
+        `DELETE FROM event_subscriptions WHERE id IN (
+           SELECT id FROM event_subscriptions WHERE refresh_before <= ? ORDER BY refresh_before DESC LIMIT -1 OFFSET ?
+         )`,
+        now,
+        MAX_EVENT_SUBSCRIPTIONS * 4,
+      );
     }
     if (!existing || !sameSecret) {
       const verified = await verifyCallback(checked.url, id, args.secret, WAKE_TIMEOUT_MS);
@@ -2139,12 +2168,23 @@ export class TaskStore extends DurableObject<Env> {
     return { id, refreshBefore: iso(refreshBefore) };
   }
 
-  unsubscribeEvent(args: { name: string; agent: string; url: string }): boolean {
+  /**
+   * End a subscription — only the grant's own (`subscribeEvent`). Before
+   * 2026-10-11 any connection to the list that knew a callback URL could end
+   * another's, and stop its agent being told (ChatGPT's review of the
+   * self-hosted server). Whether one was ended.
+   */
+  unsubscribeEvent(args: { name: string; agent: string; url: string; grantID: string }): boolean {
     const checked = checkCallback(args.url, this.env);
     if ('refusal' in checked) return false;
     return (
-      this.sql.exec('DELETE FROM event_subscriptions WHERE name = ? AND agent = ? AND url = ?', args.name, agentName(args.agent), checked.url)
-        .rowsWritten > 0
+      this.sql.exec(
+        'DELETE FROM event_subscriptions WHERE name = ? AND agent = ? AND url = ? AND grant_id = ?',
+        args.name,
+        agentName(args.agent),
+        checked.url,
+        args.grantID,
+      ).rowsWritten > 0
     );
   }
 
@@ -2324,6 +2364,19 @@ export class TaskStore extends DurableObject<Env> {
         now,
         before,
       );
+      // **And the work it handed out.** `need_review` goes back to the agent
+      // that handed the task (`handedBy`), read from the hand-over and, for a
+      // task no device has written, the addition's author; left under the
+      // old name, the answer went to nobody — or, once another agent took
+      // the old name, to it (ChatGPT's review, 2026-10-11). A device's own
+      // trail keeps the name it was written with; the hand-over is read first.
+      this.sql.exec(
+        "UPDATE assignments SET data = json_set(data, '$.agent', ?) WHERE json_extract(data, '$.agent') = ?",
+        name,
+        before,
+      );
+      this.sql.exec("UPDATE additions SET data = json_set(data, '$.agent', ?) WHERE json_extract(data, '$.agent') = ?", name, before);
+      this.sql.exec('UPDATE reports SET handed_by = ? WHERE handed_by = ?', name, before);
       this.sql.exec('UPDATE OR IGNORE event_subscriptions SET agent = ? WHERE agent = ?', name, before);
     }
     return { name };

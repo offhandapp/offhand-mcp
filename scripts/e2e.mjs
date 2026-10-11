@@ -1,8 +1,14 @@
 #!/usr/bin/env node
 // A self-hosted Offhand (`src/selfhost.ts`), end to end, against a running
-// server — `wrangler dev -c wrangler.selfhost.jsonc` by default.
+// server — `npm run dev`, at http://localhost:8788, by default.
 //
-//   OWNER_PASSWORD=… node scripts/selfhost-e2e.mjs [origin]
+//   OWNER_PASSWORD=… npm run e2e -- [origin]
+//
+// (In the Offhand repository it is published from, this is
+// scripts/selfhost-e2e.mjs: `node scripts/selfhost-e2e.mjs [origin]`.)
+//
+// It leaves what it makes — tasks, two connected test agents, a webhook — on
+// the server it runs against: run it against one you use only for testing.
 //
 // Two agents connect the way any MCP client does — register, sign in as the
 // owner, allow — and one hands the other a task: Claude adds it for Muse, Muse

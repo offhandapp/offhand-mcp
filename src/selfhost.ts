@@ -6,7 +6,8 @@
 // account half. Where offhandapp.com signs a person in with Apple or Google,
 // this has one owner and a password (`OWNER_PASSWORD`, a secret); where it
 // has the apps' sync, Pro and transcription, this has nothing. The boundary
-// is `scripts/selfhost-check.mjs`: nothing this file reaches may import the
+// is checked in the Offhand repository this is published from
+// (`scripts/selfhost-check.mjs`): nothing this file reaches may import the
 // account half.
 //
 // The owner's pages are three: sign in, let an agent connect (the OAuth

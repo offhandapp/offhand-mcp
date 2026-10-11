@@ -106,15 +106,24 @@ export function checkReceiver(
  * reads through /mcp with its own grant. Each platform's shape: a Claude
  * routine takes `text`; a webhook gets `task` (Grok Bot) and `message` (Poke).
  */
+/**
+ * The POST that wakes an agent: its key as a bearer token, and the line that
+ * says which task. **Never following a redirect**, as an MCP Events delivery
+ * does not (`events.ts`): a followed redirect carries every header to the
+ * next address, the key with it, whatever host that is — and a receiver's
+ * open redirect would hand the person's key to anybody. A 3xx is a wake that
+ * failed, and the account page says so. Found by ChatGPT's review of the
+ * self-hosted server (2026-10-11).
+ */
 export function wakeRequest(kind: ReceiverKind, url: string, token: string, taskID: string, agent: string): Request {
   const line = wakeLine(taskID, agent);
   const headers: Record<string, string> = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   if (kind === 'claude-routine') {
     headers['anthropic-version'] = '2023-06-01';
     headers['anthropic-beta'] = 'experimental-cc-routine-2026-04-01';
-    return new Request(url, { method: 'POST', headers, body: JSON.stringify({ text: line }) });
+    return new Request(url, { method: 'POST', headers, body: JSON.stringify({ text: line }), redirect: 'manual' });
   }
-  return new Request(url, { method: 'POST', headers, body: JSON.stringify({ task: taskID, agent, message: line }) });
+  return new Request(url, { method: 'POST', headers, body: JSON.stringify({ task: taskID, agent, message: line }), redirect: 'manual' });
 }
 
 // MARK: - Keeping the key

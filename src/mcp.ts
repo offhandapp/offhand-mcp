@@ -1052,8 +1052,13 @@ function registerEvents(
     .object({ agent: z.string().max(100).optional() })
     .strict()
     .optional();
-  const agentOf = (args: { agent?: string } | undefined) =>
-    !args?.agent || args.agent.trim().toLowerCase() === 'me' ? props.clientName : args.agent;
+  // "me" is the name the agent goes by now, not the one its token was issued
+  // under: renamed, its subscriptions moved, and a renewal under the old name
+  // made a second one nobody listens for (ChatGPT's review, 2026-10-11).
+  const agentOf = async (args: { agent?: string } | undefined, clientID: string | undefined) =>
+    !args?.agent || args.agent.trim().toLowerCase() === 'me'
+      ? ((clientID ? (await store.agentNames()).get(clientID) : undefined) ?? props.clientName)
+      : args.agent;
   const needsRead = () => {
     if (!scopes.includes(SCOPE_READ)) {
       throw new ProtocolError(ProtocolErrorCode.InvalidRequest, `This connection was not allowed ${SCOPE_READ}. Reconnect Offhand and allow it.`);
@@ -1077,12 +1082,12 @@ function registerEvents(
         .loose(),
       result: z.any(),
     },
-    async (params) => {
+    async (params, extra) => {
       needsRead();
       const grant = await grantID?.();
       const outcome = await store.subscribeEvent({
         name: params.name,
-        agent: agentOf(params.arguments),
+        agent: await agentOf(params.arguments, extra.http?.authInfo?.clientId),
         url: params.delivery.url,
         secret: params.delivery.secret,
         ttlMs: params.ttlMs,
@@ -1102,8 +1107,18 @@ function registerEvents(
   server.server.setRequestHandler(
     'events/unsubscribe',
     { params: z.object({ name: z.string(), arguments: target, delivery }).loose(), result: z.any() },
-    async (params) => {
-      await store.unsubscribeEvent({ name: params.name, agent: agentOf(params.arguments), url: params.delivery.url });
+    async (params, extra) => {
+      // As subscribing asks: the read scope, and the connection's own grant.
+      needsRead();
+      const grant = await grantID?.();
+      if (grant) {
+        await store.unsubscribeEvent({
+          name: params.name,
+          agent: await agentOf(params.arguments, extra.http?.authInfo?.clientId),
+          url: params.delivery.url,
+          grantID: grant,
+        });
+      }
       return {};
     },
   );
