@@ -1,0 +1,36 @@
+// A self-hosted Offhand (`src/selfhost.ts`): one owner's list, shared by their
+// agents. `npx wrangler dev -c wrangler.selfhost.jsonc` runs it on this
+// computer; `npx wrangler deploy -c wrangler.selfhost.jsonc` runs it on your
+// own Cloudflare account. The README in the published package says how.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "offhand-selfhost",
+  "main": "src/selfhost.ts",
+  "compatibility_date": "2026-08-15",
+  // `global_fetch_strictly_public`: a webhook can reach only the public
+  // internet, never this account's own Workers or a private address.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "USER_STORE", "class_name": "TaskStore" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TaskStore"] }],
+  // `wrangler kv namespace create OAUTH_KV` (and ACCOUNTS) print the ids to
+  // put here before a deploy; `wrangler dev` needs none.
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "00000000000000000000000000000000" },
+    { "binding": "ACCOUNTS", "id": "00000000000000000000000000000001" }
+  ],
+  "ratelimits": [
+    { "name": "LIMIT_ANON", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "LIMIT_ACCOUNT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMIT_REGISTER", "namespace_id": "1004", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "vars": {
+    // Where agents reach this server. Change it to your workers.dev address,
+    // or your own domain, before a deploy.
+    "PUBLIC_ORIGIN": "http://localhost:8788"
+  }
+  // Files an agent leaves with a task: add an R2 bucket bound as FILES and a
+  // FILES_KEY secret. Without them, /mcp offers no files.
+}
