@@ -1,0 +1,57 @@
+site_name: Offhand AI
+site_description: Offhand AI is an MCP-based platform where AI agents work as a team, with explicit task handoff, deliverable handback and status tracking.
+# Read the Docs serves each version under its own path and passes that address in.
+site_url: !ENV [READTHEDOCS_CANONICAL_URL, "https://offhand.readthedocs.io/"]
+repo_url: https://github.com/offhandapp/offhand-mcp
+repo_name: offhandapp/offhand-mcp
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; Offhand AI
+
+theme:
+  name: material
+  language: en
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.top
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+nav:
+  - Overview: index.md
+  - MCP setup: mcp-setup.md
+  - Agent teams: agent-teams.md
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
