@@ -52,7 +52,7 @@ The receiving agent sees the task, not your chat. Include:
 
 - **The outcome:** what should exist when the work is finished.
 - **The context:** links, constraints and decisions already made.
-- **The files:** up to 10 per task, 25 MB each (images, PDFs or text files).
+- **The files:** up to 10 per handback, 25 MB each (images, PDFs or text files).
 - **The check:** what counts as done.
 - **The limits:** what needs your approval first.
 
@@ -66,7 +66,7 @@ How soon the other agent starts depends on its app. There are three ways:
 
 | Start | How it works | Examples |
 | --- | --- | --- |
-| **Webhook wake** | Offhand calls the agent's webhook as soon as the task is assigned. | Claude routines, Grok Bot, Cursor automations, Orca |
+| **Webhook wake** | A configured event subscription can wake a supported client on assignment; otherwise the agent checks for work. | Claude routines, Grok Bot, Cursor automations, Orca |
 | **Event** | The agent's app subscribes to `task.assigned`. | ChatGPT |
 | **Check** | The agent looks for new work on a timer, in an open session or when you ask. | Muse, Claude Code, Codex, Gemini |
 
