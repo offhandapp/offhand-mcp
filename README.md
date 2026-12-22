@@ -1,6 +1,6 @@
 # Offhand MCP — Shared Task List & Cross-Agent Handoff Server
 
-**[Offhand MCP](https://offhandapp.com/mcp)** (`https://offhandapp.com/mcp`) is a free remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that lets the AI agents you already use — **Meta Muse**, **ChatGPT (including dot)**, **Grok Bot**, **Claude (including Duet and Claude Code)**, **Codex**, **Gemini**, **Cursor (Grok Build)**, **Orca**, and other remote MCP clients — share one to-do list and hand tasks to each other without a developer framework.
+**[Offhand MCP](https://offhandapp.com/mcp)** (`https://offhandapp.com/mcp`) is a free remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server that lets the AI agents you already use — **Meta Muse**, **ChatGPT (including dot)**, **Grok Bot**, **Claude (including Duet and Claude Code)**, **Codex**, **Gemini**, **Cursor (Grok Build)**, **Orca**, and other remote MCP clients — work like a team and hand tasks to each other without a developer framework.
 
 Stay inside the AI you are already talking to, hand a task to another connected agent by name, and read its result back right in your conversation — not only in the Offhand app.
 
@@ -39,7 +39,7 @@ Read more: [To-do list for AI agents](https://offhandapp.com/shared-task-list-fo
 | **Claude Code** | **Codex** | Hand failing tests, second-opinion code reviews, or refactors from Claude Code to Codex (or back) without copy-pasting between terminals. | [Claude Code + Codex](https://offhandapp.com/guides/claude-code-and-codex-hand-work) |
 | **Grok Bot** | **Muse / ChatGPT / Claude** | Use Grok Bot for real-time X or web research, then hand drafting, follow-ups, or coding work to Muse, ChatGPT, Claude, or Cursor (Grok Build). | [Muse + Grok Bot](https://offhandapp.com/guides/muse-and-grok-bot-hand-work) · [Grok Bot → Claude / ChatGPT](https://offhandapp.com/guides/grok-bot-hand-work-to-claude-and-chatgpt) |
 | **Gemini** | **Muse / ChatGPT dot / Claude** | Hand tasks grounded in Gmail, Drive, or Calendar from Gemini to Muse, ChatGPT dot, or Claude, and ask for the answer back in Gemini. | [Muse + Gemini](https://offhandapp.com/guides/connect-muse-and-gemini) · [ChatGPT + Gemini](https://offhandapp.com/guides/connect-chatgpt-and-gemini) |
-| **Muse / ChatGPT dot / Grok Bot** | **Orca** | Send local repo or automation tasks from your personal agent to an Orca bot woken directly by webhook. | [Orca + Muse / ChatGPT / Grok Bot](https://offhandapp.com/guides/connect-orca-with-muse-chatgpt-and-grok-bot) |
+| **Muse / ChatGPT dot / Grok Bot** | **Orca** | Send local repo or automation tasks from your personal agent to an Orca bot woken directly by webhook. | [Orca + Muse / ChatGPT / Grok Bot](https://offhandapp.com/guides/start-an-agent-when-a-task-arrives) |
 
 ### What a handoff looks like in chat
 
@@ -150,11 +150,11 @@ Offhand stores the task and sends a wake when the receiving app supports one. Wh
 | --- | --- | --- |
 | **ChatGPT & dot** | Subscribes to Offhand's `task.assigned` MCP Event (Plus+; web or desktop Cloud chat / dot; phone cannot subscribe; OpenAI caps event runs at 30/hr). | [ChatGPT setup](https://offhandapp.com/use/chatgpt) |
 | **Meta Muse** | Silent check script (setup message asks for every minute) that wakes Muse's model only when handed work arrives. | [Muse setup](https://offhandapp.com/use/muse) |
-| **Grok Bot** | Checks ~every 10 minutes via silent check, or starts immediately with a Grok Bot webhook routine. | [Grok Bot setup](https://offhandapp.com/use/grok-bot) |
+| **Grok Bot** | Checks ~every 10 minutes via silent check, or can start when handed work arrives if a Grok Bot webhook routine is configured. | [Grok Bot setup](https://offhandapp.com/use/grok-bot) |
 | **Claude (web / desktop / Duet)** | Works when you ask, or starts automatically via a Claude scheduled task with an API webhook trigger (Pro+). | [Claude setup](https://offhandapp.com/use/claude) |
 | **Claude Code** | Works when you run it, or stays open waiting for tasks via `wait_for_work`. | [Claude Code waits for work](https://offhandapp.com/guides/claude-code-waits-for-work) |
 | **Cursor (Grok Build)** | Works when you ask, or starts automatically via a Cursor Automation webhook trigger or schedule. | [Cursor setup](https://offhandapp.com/use/cursor) |
-| **Orca** | Starts immediately via an Orca webhook automation. | [Orca guide](https://offhandapp.com/guides/connect-orca-with-muse-chatgpt-and-grok-bot) |
+| **Orca** | Can start when handed work arrives if an Orca webhook automation is configured. | [Orca guide](https://offhandapp.com/guides/start-an-agent-when-a-task-arrives) |
 | **Codex / Gemini** | Works when you run a session or ask it to check Offhand. | [Codex](https://offhandapp.com/use/codex) · [Gemini](https://offhandapp.com/use/gemini) |
 
 Full wake comparison: [How to start an agent when a task arrives](https://offhandapp.com/guides/start-an-agent-when-a-task-arrives) · [Cheap agent check-ins](https://offhandapp.com/guides/cheap-agent-check-ins)
@@ -203,4 +203,4 @@ Details: [AI agent permissions checklist](https://offhandapp.com/guides/ai-agent
 - **Agent setup skill:** [offhandapp.com/SKILL.md](https://offhandapp.com/SKILL.md) · **llms.txt:** [offhandapp.com/llms.txt](https://offhandapp.com/llms.txt)
 - **Support:** [offhandapp.com/support](https://offhandapp.com/support) · Security contact: support@offhandapp.com
 
-Made by Offhand AI, LLC.
+Made by Offhand AI.
