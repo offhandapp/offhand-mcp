@@ -82,7 +82,7 @@ Full steps: [Using Muse with Offhand](https://offhandapp.com/use/muse)
 Send Grok Bot this message, then open the Offhand OAuth link it returns and choose **Allow**:
 
 ```text
-Set up Offhand, where my AI agents work like a team, from these steps (read them raw, for example with curl): https://offhandapp.com/SKILL.md
+Set up Offhand, my to-do list, from these steps (read them raw, for example with curl): https://offhandapp.com/SKILL.md
 ```
 
 Full steps (including optional webhook wake): [Using Grok Bot with Offhand](https://offhandapp.com/use/grok-bot)
