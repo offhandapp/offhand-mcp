@@ -77,3 +77,10 @@ Webhooks and events need a one-time setup in the agent's app. See [How do I make
 - [Connect Muse and ChatGPT](https://offhandapp.com/guides/connect-muse-and-chatgpt), step by step
 - [Documentation and tool reference](https://offhandapp.com/docs)
 - [Offhand AI](https://offhandapp.com)
+- [How do I connect Codex and Gemini?](https://offhandapp.com/guides/connect-codex-and-gemini)
+- [How do I connect Grok Bot and Codex?](https://offhandapp.com/guides/connect-grok-bot-and-codex)
+- [How do I connect Grok Bot and Claude Code?](https://offhandapp.com/guides/connect-grok-bot-and-claude-code)
+
+
+
+
